@@ -12,6 +12,9 @@ on:
         required: false
         default: ''
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: macos-14
@@ -19,33 +22,106 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build (.ipa không dấu)
+      - name: Locate project directory
+        id: locate
+        run: |
+          set -e
+          DIR=""
+          if [ -f project.yml ]; then
+            DIR="."
+          elif [ -f Package.swift ]; then
+            DIR="."
+          else
+            DIR=$(find . -maxdepth 4 -name project.yml -not -path './.git/*' | head -1 | xargs -r dirname)
+          fi
+          if [ -z "$DIR" ]; then
+            DIR=$(find . -maxdepth 4 -name '*.xcworkspace' -not -path './.git/*' | head -1 | xargs -r dirname)
+          fi
+          if [ -z "$DIR" ]; then
+            DIR=$(find . -maxdepth 4 -name '*.xcodeproj' -not -path './.git/*' | head -1 | xargs -r dirname)
+          fi
+          [ -z "$DIR" ] && DIR="."
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          echo "== project dir: $DIR"
+          ls -la "$DIR" | head -40
+
+      - name: Verify project consistency (chỉ cảnh báo, không chặn build)
+        continue-on-error: true
+        working-directory: ${{ steps.locate.outputs.dir }}
+        run: |
+          pip3 install --quiet pyyaml 2>/dev/null || true
+          if [ -f Tools/check_project.py ]; then
+            echo "== check_project.py"
+            python3 Tools/check_project.py || echo "::warning title=Check project::check_project.py báo lệch — xem log phía trên"
+          fi
+          if [ -f Tools/verify_ranges.py ]; then
+            echo "== verify_ranges.py"
+            python3 Tools/verify_ranges.py || echo "::warning title=Range logic::verify_ranges.py báo lỗi — xem log phía trên"
+          fi
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen || brew upgrade xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        working-directory: ${{ steps.locate.outputs.dir }}
+        run: |
+          set -e
+          if [ -f project.yml ]; then
+            xcodegen generate
+          fi
+          echo "== sau khi generate:"
+          ls -d *.xcworkspace *.xcodeproj 2>/dev/null || { echo "::error::Không có .xcodeproj sau khi generate"; exit 1; }
+
+      - name: Build & Archive (Unsigned)
+        working-directory: ${{ steps.locate.outputs.dir }}
         run: |
           set -o pipefail
           WS=$(ls -d *.xcworkspace 2>/dev/null | head -1)
           PJ=$(ls -d *.xcodeproj 2>/dev/null | head -1)
-          if [ -z "$WS" ] && [ -z "$PJ" ]; then echo "Không thấy .xcworkspace/.xcodeproj trong repo"; exit 1; fi
           if [ -n "$WS" ]; then FLAG="-workspace $WS"; else FLAG="-project $PJ"; fi
           SCHEME="${{ github.event.inputs.scheme }}"
           if [ -z "$SCHEME" ]; then
             SCHEME=$(xcodebuild -list -json $FLAG | python3 -c "import sys,json;d=json.load(sys.stdin);k=d.get('workspace') or d.get('project');print(k['schemes'][0])")
           fi
-          echo "scheme = $SCHEME"
+          echo "== scheme: $SCHEME"
           xcodebuild $FLAG -scheme "$SCHEME" -sdk iphoneos -configuration Release \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            -derivedDataPath build ${{ github.event.inputs.extra_flags }} 2>&1 | tee build.log
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS="" \
+            ${{ github.event.inputs.extra_flags }} \
+            build 2>&1 | tee build.log
+
+      - name: Package unsigned .ipa
+        working-directory: ${{ steps.locate.outputs.dir }}
+        run: |
+          set -e
+          PRODUCTS="build/Build/Products/Release-iphoneos"
+          APP=$(find "$PRODUCTS" -maxdepth 1 -name '*.app' | head -1)
+          if [ -z "$APP" ]; then echo "::error::Không tìm thấy .app trong $PRODUCTS"; ls -la "$PRODUCTS" || true; exit 1; fi
+          echo "== app: $APP"
+          echo "== PlugIns:"; ls -la "$APP/PlugIns" 2>/dev/null || echo "(không có extension nào được nhúng!)"
+          rm -rf Payload signed.ipa
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/*.app Payload/
-          zip -qry unsigned.ipa Payload
+          cp -R "$APP" Payload/
+          NAME=$(basename "$APP" .app)
+          zip -qry "$NAME-unsigned.ipa" Payload
+          ls -la *.ipa
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: ipa
-          path: "*.ipa"
-          if-no-files-found: ignore
+          name: ipa-unsigned
+          path: ${{ steps.locate.outputs.dir }}/*.ipa
+          if-no-files-found: error
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: build-log
-          path: build.log
+          path: ${{ steps.locate.outputs.dir }}/build.log
           if-no-files-found: ignore

@@ -40,7 +40,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.callblocker
         TARGETED_DEVICE_FAMILY: "1"
     info:
-      path: App/Info.plist
+      path: Config/App-Info.plist
       properties:
         CFBundleDisplayName: CallBlocker
         UILaunchScreen: {}
@@ -52,7 +52,7 @@ targets:
         CBPerExt: 1500000
         CBExtIndex: 0
     entitlements:
-      path: App/App.entitlements
+      path: Config/App.entitlements
       properties:
         com.apple.security.application-groups:
           - group.com.example.callblocker
@@ -71,7 +71,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.callblocker.CallExt1
     info:
-      path: CallExt/Info1.plist
+      path: Config/Ext1-Info.plist
       properties:
         CFBundleDisplayName: CallBlocker 1
         NSExtension:
@@ -83,7 +83,7 @@ targets:
         CBPerExt: 1500000
         CBExtIndex: 1
     entitlements:
-      path: CallExt/Ext1.entitlements
+      path: Config/Ext1.entitlements
       properties:
         com.apple.security.application-groups:
           - group.com.example.callblocker
@@ -96,7 +96,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.callblocker.CallExt2
     info:
-      path: CallExt/Info2.plist
+      path: Config/Ext2-Info.plist
       properties:
         CFBundleDisplayName: CallBlocker 2
         NSExtension:
@@ -108,7 +108,7 @@ targets:
         CBPerExt: 1500000
         CBExtIndex: 2
     entitlements:
-      path: CallExt/Ext2.entitlements
+      path: Config/Ext2.entitlements
       properties:
         com.apple.security.application-groups:
           - group.com.example.callblocker
@@ -121,7 +121,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.callblocker.CallExt3
     info:
-      path: CallExt/Info3.plist
+      path: Config/Ext3-Info.plist
       properties:
         CFBundleDisplayName: CallBlocker 3
         NSExtension:
@@ -133,7 +133,7 @@ targets:
         CBPerExt: 1500000
         CBExtIndex: 3
     entitlements:
-      path: CallExt/Ext3.entitlements
+      path: Config/Ext3.entitlements
       properties:
         com.apple.security.application-groups:
           - group.com.example.callblocker
@@ -146,7 +146,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.callblocker.CallExt4
     info:
-      path: CallExt/Info4.plist
+      path: Config/Ext4-Info.plist
       properties:
         CFBundleDisplayName: CallBlocker 4
         NSExtension:
@@ -158,7 +158,7 @@ targets:
         CBPerExt: 1500000
         CBExtIndex: 4
     entitlements:
-      path: CallExt/Ext4.entitlements
+      path: Config/Ext4.entitlements
       properties:
         com.apple.security.application-groups:
           - group.com.example.callblocker
@@ -171,7 +171,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.callblocker.CallExt5
     info:
-      path: CallExt/Info5.plist
+      path: Config/Ext5-Info.plist
       properties:
         CFBundleDisplayName: CallBlocker 5
         NSExtension:
@@ -183,7 +183,7 @@ targets:
         CBPerExt: 1500000
         CBExtIndex: 5
     entitlements:
-      path: CallExt/Ext5.entitlements
+      path: Config/Ext5.entitlements
       properties:
         com.apple.security.application-groups:
           - group.com.example.callblocker
