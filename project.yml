@@ -1,0 +1,189 @@
+# ============================================================
+#  ĐỔI TÊN APP / TEAM: chỉ sửa trong file này.
+#  Tìm & thay (Replace All) 2 chuỗi:
+#     com.example.callblocker        -> bundle id của bạn
+#     group.com.example.callblocker  -> App Group của bạn
+#  rồi điền DEVELOPMENT_TEAM.
+#
+#  Muốn chặn được nhiều số hơn: tăng CBPerExt (số số mỗi extension).
+#  Muốn thêm extension: copy 1 block CallExtN, đổi số ở 4 chỗ
+#  (tên target, PRODUCT_BUNDLE_IDENTIFIER, Info path, CBExtIndex),
+#  thêm target đó vào "dependencies" của app và tăng CBExtCount.
+# ============================================================
+
+name: CallBlocker
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: ""                      # ← Team ID (hoặc để trống rồi bật Automatically manage signing)
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+
+targets:
+
+  CallBlocker:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.callblocker
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: CallBlocker
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        CBAppBundleID: com.example.callblocker
+        CBAppGroup: group.com.example.callblocker
+        CBExtCount: 5
+        CBPerExt: 1500000
+        CBExtIndex: 0
+    entitlements:
+      path: App/App.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.example.callblocker
+    dependencies:
+      - target: CallExt1
+      - target: CallExt2
+      - target: CallExt3
+      - target: CallExt4
+      - target: CallExt5
+
+  CallExt1:
+    type: app-extension
+    platform: iOS
+    sources: [CallExt, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.callblocker.CallExt1
+    info:
+      path: CallExt/Info1.plist
+      properties:
+        CFBundleDisplayName: CallBlocker 1
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.callkit.call-directory
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).CallDirectoryHandler
+        CBAppBundleID: com.example.callblocker
+        CBAppGroup: group.com.example.callblocker
+        CBExtCount: 5
+        CBPerExt: 1500000
+        CBExtIndex: 1
+    entitlements:
+      path: CallExt/Ext1.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.example.callblocker
+
+  CallExt2:
+    type: app-extension
+    platform: iOS
+    sources: [CallExt, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.callblocker.CallExt2
+    info:
+      path: CallExt/Info2.plist
+      properties:
+        CFBundleDisplayName: CallBlocker 2
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.callkit.call-directory
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).CallDirectoryHandler
+        CBAppBundleID: com.example.callblocker
+        CBAppGroup: group.com.example.callblocker
+        CBExtCount: 5
+        CBPerExt: 1500000
+        CBExtIndex: 2
+    entitlements:
+      path: CallExt/Ext2.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.example.callblocker
+
+  CallExt3:
+    type: app-extension
+    platform: iOS
+    sources: [CallExt, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.callblocker.CallExt3
+    info:
+      path: CallExt/Info3.plist
+      properties:
+        CFBundleDisplayName: CallBlocker 3
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.callkit.call-directory
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).CallDirectoryHandler
+        CBAppBundleID: com.example.callblocker
+        CBAppGroup: group.com.example.callblocker
+        CBExtCount: 5
+        CBPerExt: 1500000
+        CBExtIndex: 3
+    entitlements:
+      path: CallExt/Ext3.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.example.callblocker
+
+  CallExt4:
+    type: app-extension
+    platform: iOS
+    sources: [CallExt, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.callblocker.CallExt4
+    info:
+      path: CallExt/Info4.plist
+      properties:
+        CFBundleDisplayName: CallBlocker 4
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.callkit.call-directory
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).CallDirectoryHandler
+        CBAppBundleID: com.example.callblocker
+        CBAppGroup: group.com.example.callblocker
+        CBExtCount: 5
+        CBPerExt: 1500000
+        CBExtIndex: 4
+    entitlements:
+      path: CallExt/Ext4.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.example.callblocker
+
+  CallExt5:
+    type: app-extension
+    platform: iOS
+    sources: [CallExt, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.callblocker.CallExt5
+    info:
+      path: CallExt/Info5.plist
+      properties:
+        CFBundleDisplayName: CallBlocker 5
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.callkit.call-directory
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).CallDirectoryHandler
+        CBAppBundleID: com.example.callblocker
+        CBAppGroup: group.com.example.callblocker
+        CBExtCount: 5
+        CBPerExt: 1500000
+        CBExtIndex: 5
+    entitlements:
+      path: CallExt/Ext5.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.example.callblocker
