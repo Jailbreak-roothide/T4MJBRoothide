@@ -97,6 +97,14 @@ jobs:
             ${{ github.event.inputs.extra_flags }} \
             build 2>&1 | tee build.log
 
+      - name: Tóm tắt lỗi biên dịch
+        if: failure()
+        working-directory: ${{ steps.locate.outputs.dir }}
+        run: |
+          [ -f build.log ] || exit 0
+          grep -E "error:" build.log | sort -u | head -30 | while IFS= read -r L; do echo "::error::$L"; done
+          { echo "### Lỗi biên dịch"; grep -E "error:" build.log | sort -u | head -30 | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Package unsigned .ipa
         working-directory: ${{ steps.locate.outputs.dir }}
         run: |

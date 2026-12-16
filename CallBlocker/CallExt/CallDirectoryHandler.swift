@@ -19,10 +19,7 @@ final class CallDirectoryHandler: CXCallDirectoryProvider, CXCallDirectoryExtens
         let ranges = Rules.load().slice(from: start, count: Shared.perExt)
 
         for (lo, hi) in ranges {
-            // addBlockingEntry(with:) cho số đầu mỗi khoảng — bắt buộc, vì
-            // addBlockingEntry(withNextSequential...) cần một số đứng trước đó.
-            context.addBlockingEntry(with: CXCallDirectoryPhoneNumber(lo))
-            var n = lo + 1
+            var n = lo
             while n <= hi {
                 context.addBlockingEntry(withNextSequentialPhoneNumber: CXCallDirectoryPhoneNumber(n))
                 n += 1
