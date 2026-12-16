@@ -1,0 +1,88 @@
+name: iOS Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'auto | theos | ipa'
+        required: true
+        default: 'auto'
+      scheme:
+        description: 'Xcode scheme (để trống = tự dò)'
+        required: false
+        default: ''
+      rootless:
+        description: 'deb rootless? 1 = có, 0 = rootful'
+        required: false
+        default: '1'
+      extra_flags:
+        description: 'Cờ thêm (tuỳ chọn)'
+        required: false
+        default: ''
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Môi trường
+        run: |
+          sw_vers
+          xcodebuild -version || true
+          echo "makefile : $(ls Makefile 2>/dev/null | head -1)"
+          echo "workspace: $(ls -d *.xcworkspace 2>/dev/null | head -1)"
+          echo "project  : $(ls -d *.xcodeproj 2>/dev/null | head -1)"
+
+      - name: Cài Theos
+        if: ${{ github.event.inputs.target != 'ipa' && hashFiles('Makefile') != '' }}
+        run: |
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+          echo "$HOME/theos/bin" >> $GITHUB_PATH
+
+      - name: Build tweak (.deb)
+        if: ${{ github.event.inputs.target != 'ipa' && hashFiles('Makefile') != '' }}
+        run: |
+          set -o pipefail
+          SCHEME_ENV=""
+          if [ "${{ github.event.inputs.rootless }}" = "1" ]; then SCHEME_ENV="THEOS_PACKAGE_SCHEME=rootless"; fi
+          make package FINALPACKAGE=1 $SCHEME_ENV ${{ github.event.inputs.extra_flags }} 2>&1 | tee build.log
+
+      - name: Build app (.ipa không dấu)
+        if: ${{ github.event.inputs.target != 'theos' && (hashFiles('*.xcodeproj') != '' || hashFiles('*.xcworkspace') != '') }}
+        run: |
+          set -o pipefail
+          WS=$(ls -d *.xcworkspace 2>/dev/null | head -1)
+          PJ=$(ls -d *.xcodeproj 2>/dev/null | head -1)
+          if [ -n "$WS" ]; then FLAG="-workspace $WS"; else FLAG="-project $PJ"; fi
+          SCHEME="${{ github.event.inputs.scheme }}"
+          if [ -z "$SCHEME" ]; then
+            SCHEME=$(xcodebuild -list -json $FLAG | python3 -c "import sys,json;d=json.load(sys.stdin);k=d.get('workspace') or d.get('project');print(k['schemes'][0])")
+          fi
+          echo "scheme = $SCHEME"
+          xcodebuild $FLAG -scheme "$SCHEME" -sdk iphoneos -configuration Release \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            -derivedDataPath build ${{ github.event.inputs.extra_flags }} 2>&1 | tee build.log
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/*.app Payload/
+          zip -qry unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: packages/*.deb
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: "*.ipa"
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
