@@ -82,8 +82,8 @@ jobs:
         working-directory: ${{ steps.locate.outputs.dir }}
         run: |
           set -o pipefail
-          WS=$(ls -d *.xcworkspace 2>/dev/null | head -1)
-          PJ=$(ls -d *.xcodeproj 2>/dev/null | head -1)
+          WS=$(ls -d *.xcworkspace 2>/dev/null | head -1 || true)
+          PJ=$(ls -d *.xcodeproj 2>/dev/null | head -1 || true)
           if [ -n "$WS" ]; then FLAG="-workspace $WS"; else FLAG="-project $PJ"; fi
           SCHEME="${{ github.event.inputs.scheme }}"
           if [ -z "$SCHEME" ]; then
