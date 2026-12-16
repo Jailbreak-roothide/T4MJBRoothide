@@ -1,0 +1,51 @@
+name: Xcode IPA Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      scheme:
+        description: 'Xcode scheme (để trống = tự dò)'
+        required: false
+        default: ''
+      extra_flags:
+        description: 'Cờ thêm (tuỳ chọn)'
+        required: false
+        default: ''
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build (.ipa không dấu)
+        run: |
+          set -o pipefail
+          WS=$(ls -d *.xcworkspace 2>/dev/null | head -1)
+          PJ=$(ls -d *.xcodeproj 2>/dev/null | head -1)
+          if [ -z "$WS" ] && [ -z "$PJ" ]; then echo "Không thấy .xcworkspace/.xcodeproj trong repo"; exit 1; fi
+          if [ -n "$WS" ]; then FLAG="-workspace $WS"; else FLAG="-project $PJ"; fi
+          SCHEME="${{ github.event.inputs.scheme }}"
+          if [ -z "$SCHEME" ]; then
+            SCHEME=$(xcodebuild -list -json $FLAG | python3 -c "import sys,json;d=json.load(sys.stdin);k=d.get('workspace') or d.get('project');print(k['schemes'][0])")
+          fi
+          echo "scheme = $SCHEME"
+          xcodebuild $FLAG -scheme "$SCHEME" -sdk iphoneos -configuration Release \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            -derivedDataPath build ${{ github.event.inputs.extra_flags }} 2>&1 | tee build.log
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/*.app Payload/
+          zip -qry unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: "*.ipa"
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
