@@ -74,7 +74,9 @@ jobs:
             xcodegen generate
           fi
           echo "== sau khi generate:"
-          ls -d *.xcworkspace *.xcodeproj 2>/dev/null || { echo "::error::Không có .xcodeproj sau khi generate"; exit 1; }
+          FOUND=$(ls -d *.xcworkspace *.xcodeproj 2>/dev/null || true)
+          echo "$FOUND"
+          [ -n "$FOUND" ] || { echo "::error::Không có .xcodeproj sau khi generate"; exit 1; }
 
       - name: Build & Archive (Unsigned)
         working-directory: ${{ steps.locate.outputs.dir }}
